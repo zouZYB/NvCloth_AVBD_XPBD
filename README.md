@@ -21,6 +21,9 @@ See ./NvCloth/docs/doxy/index.html for the api documentation.
 Scene recording and replay are available through [SceneCapture.h](NvCloth/include/NvCloth/SceneCapture.h).
 See the [integration guide](NvCloth/docs/SceneCapture.md) for recording, playback and validation.
 
+For the proposed XPBD and AVBD cloth solvers, see the [integration plan](papers/NvCloth求解器接入总计划.md)
+and the [step-by-step implementation guide with annotated pseudocode](papers/实施步骤/README.md) (in Chinese).
+
 PhysX / PxShared compatibility
 -----------------------------------
 Note that 1.1.6 is compatible with the same version of PxShared shipped with PhysX 4.0.
