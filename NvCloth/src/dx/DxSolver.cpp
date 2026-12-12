@@ -28,6 +28,7 @@
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
 #include "DxSolver.h"
+#include "../SceneCaptureInternal.h"
 #include "DxCloth.h"
 #include "../ClothImpl.h"
 #include "DxFabric.h"
@@ -38,8 +39,6 @@
 #include <foundation/PxProfiler.h>
 
 #if NV_CLOTH_ENABLE_DX11
-
-#include "DxSolverKernelBlob.h"
 
 using namespace physx;
 using namespace nv;
@@ -89,6 +88,8 @@ cloth::DxSolver::DxSolver(DxFactory& factory)
 
 cloth::DxSolver::~DxSolver()
 {
+	if (capture::captureActive())
+		capture::captureSolverDestroyed(*this);
 	NV_CLOTH_ASSERT(mCloths.empty());
 
 	DxContextLock::acquire();
@@ -115,6 +116,8 @@ void cloth::DxSolver::addCloth(Cloth* cloth)
 {
 	addClothAppend(cloth);
 	addClothUpdateData();
+	if (capture::captureActive())
+		capture::captureMembers(*this, true, &cloth, 1);
 	
 #if 0
 	if (!mSortComputeShader && !mComputeError)
@@ -198,6 +201,8 @@ void cloth::DxSolver::addCloths(Range<Cloth*> cloths)
 		addClothAppend(*(cloths.begin() + i));
 	}
 	addClothUpdateData();
+	if (capture::captureActive())
+		capture::captureMembers(*this, true, cloths.begin(), cloths.size());
 }
 
 void cloth::DxSolver::removeCloth(Cloth* cloth)
@@ -216,6 +221,8 @@ void cloth::DxSolver::removeCloth(Cloth* cloth)
 	mClothDataHostCopy.remove(index);
 	mClothData.resize(mCloths.size());
 	mClothDataDirty = true;
+	if (capture::captureActive())
+		capture::captureMembers(*this, false, &cloth, 1);
 }
 
 int cloth::DxSolver::getNumCloths() const
@@ -233,6 +240,8 @@ bool cloth::DxSolver::beginSimulation(float dt)
 {
 	if (mCloths.empty())
 		return false;
+	if (capture::captureActive())
+		capture::captureBegin(*this, dt, mInterCollisionFilter != nullptr);
 	mFrameDt = dt;
 	DxSolver::beginFrame();
 	return true;
@@ -248,6 +257,8 @@ void cloth::DxSolver::endSimulation()
 {
 	NV_CLOTH_ASSERT(!mCloths.empty());
 	DxSolver::endFrame();
+	if (capture::captureActive())
+		capture::captureEnd(*this);
 }
 int cloth::DxSolver::getSimulationChunkCount() const
 {
@@ -299,7 +310,18 @@ void cloth::DxSolver::beginFrame()
 	ClothVector::Iterator cIt, cEnd = mCloths.end();
 	Vector<DxClothData>::Type::Iterator dIt = mClothDataHostCopy.begin();
 	for (cIt = mCloths.begin(); cIt != cEnd; ++cIt, ++dIt)
+	{
 		mClothDataDirty |= (*cIt)->updateClothData(*dIt);
+		if (capture::captureActive())
+		{
+			const float scale = capture::captureTetherScale(*this, **cIt, dIt->mTetherConstraintScale);
+			if (memcmp(&scale, &dIt->mTetherConstraintScale, sizeof(scale)) != 0)
+			{
+				dIt->mTetherConstraintScale = scale;
+				mClothDataDirty = true;
+			}
+		}
+	}
 
 	uint32_t maxSharedMemorySize = 0;
 	DxFrameData* frameDataIt = mFrameDataHostCopy.map(D3D11_MAP_WRITE);
@@ -468,12 +490,10 @@ void cloth::DxSolver::endFrame()
 		cloth.mDeviceParticlesDirty = false;
 
 		cloth.mMotionConstraints.pop();
-		// don't clear host copy because nothing is being uploaded yet
-		// cloth.mMotionConstraints.mHostCopy.resize(0);
+		cloth.mMotionConstraints.mHostCopy.resize(0);
 
 		cloth.mSeparationConstraints.pop();
-		// don't clear host copy because nothing is being uploaded yet
-		// cloth.mSeparationConstraints.mHostCopy.resize(0);
+		cloth.mSeparationConstraints.mHostCopy.resize(0);
 
 		if (!cloth.mTargetCollisionSpheres.empty())
 		{
@@ -549,7 +569,7 @@ void cloth::DxSolver::interCollision()
 
 		mInterCollisionInstances.pushBack(SwInterCollisionData(
 		    particles, particles + cloth.mNumParticles, numIndices, indices, cloth.mTargetMotion,
-		    cloth.mParticleBoundsCenter, cloth.mParticleBoundsHalfExtent, elasticity, cloth.mUserData));
+		    cloth.mParticleBoundsCenter, cloth.mParticleBoundsHalfExtent, elasticity, cloth.mUserData, &cloth));
 
 		cloth.mDeviceParticlesDirty = true;
 	}
@@ -572,7 +592,8 @@ void cloth::DxSolver::interCollision()
 
 	// run inter-collision
 	SwInterCollision(mInterCollisionInstances.begin(), mInterCollisionInstances.size(), mInterCollisionDistance,
-	                 mInterCollisionStiffness, mInterCollisionIterations, mInterCollisionFilter, allocator)();
+	                 mInterCollisionStiffness, mInterCollisionIterations, mInterCollisionFilter, allocator,
+	                 capture::captureActive() ? this : nullptr)();
 
 	for (uint32_t i = 0, n = mCloths.size(); i < n; ++i)
 		mCloths[i]->unmapParticles();

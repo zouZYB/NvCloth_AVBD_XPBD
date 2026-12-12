@@ -27,6 +27,7 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
+#include "SceneCaptureInternal.h"
 #include "SwCloth.h"
 #include "SwFabric.h"
 #include "SwFactory.h"
@@ -194,6 +195,7 @@ void SwCloth::unlockParticles() const
 
 MappedRange<physx::PxVec4> SwCloth::getCurrentParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getCurrentParticles");
 	return getMappedParticles(&mCurParticles.front());
 }
 
@@ -204,6 +206,7 @@ MappedRange<const physx::PxVec4> SwCloth::getCurrentParticles() const
 
 MappedRange<physx::PxVec4> SwCloth::getPreviousParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getPreviousParticles");
 	return getMappedParticles(&mPrevParticles.front());
 }
 
@@ -214,12 +217,14 @@ MappedRange<const physx::PxVec4> SwCloth::getPreviousParticles() const
 
 GpuParticles SwCloth::getGpuParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getGpuParticles");
 	GpuParticles result = { 0, 0, 0 };
 	return result;
 }
 
 void SwCloth::setPhaseConfig(Range<const PhaseConfig> configs)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setPhaseConfig", configs);
 	mPhaseConfigs.resize(0);
 
 	// transform phase config to use in solver
@@ -232,6 +237,7 @@ void SwCloth::setPhaseConfig(Range<const PhaseConfig> configs)
 
 void SwCloth::setSelfCollisionIndices(Range<const uint32_t> indices)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSelfCollisionIndices", indices);
 	ContextLockType lock(mFactory);
 	mSelfCollisionIndices.assign(indices.begin(), indices.end());
 	notifyChanged();
@@ -245,6 +251,7 @@ uint32_t SwCloth::getNumVirtualParticles() const
 
 Range<PxVec4> SwCloth::getParticleAccelerations()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getParticleAccelerations");
 	if (mParticleAccelerations.empty())
 	{
 		uint32_t n = uint32_t(mCurParticles.size());
@@ -259,13 +266,15 @@ Range<PxVec4> SwCloth::getParticleAccelerations()
 
 void SwCloth::clearParticleAccelerations()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearParticleAccelerations");
 	Vector<PxVec4>::Type().swap(mParticleAccelerations);
 	wakeUp();
 }
 
 void SwCloth::setVirtualParticles(Range<const uint32_t[4]> indices, Range<const PxVec3> weights)
 {
-	mNumVirtualParticles = 0;
+	capture::operation(static_cast<const Cloth*>(this), "setVirtualParticles", indices, weights);
+	mNumVirtualParticles = indices.size();
 
 	// shuffle indices to form independent SIMD sets
 	uint16_t numParticles = uint16_t(mCurParticles.size());

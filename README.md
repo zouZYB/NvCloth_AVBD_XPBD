@@ -18,6 +18,9 @@ See ./NvCloth/ReleaseNotes.txt for changes and platform support.
 See ./NvCloth/docs/documentation/index.html for the release notes, API users guide and compiling instructions.
 See ./NvCloth/docs/doxy/index.html for the api documentation.
 
+Scene recording and replay are available through [SceneCapture.h](NvCloth/include/NvCloth/SceneCapture.h).
+See the [integration guide](NvCloth/docs/SceneCapture.md) for recording, playback and validation.
+
 PhysX / PxShared compatibility
 -----------------------------------
 Note that 1.1.6 is compatible with the same version of PxShared shipped with PhysX 4.0.

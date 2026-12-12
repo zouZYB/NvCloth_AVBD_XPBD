@@ -146,7 +146,8 @@ class DxBatchedStorage
 				                                         &box);
 			}
 
-			ps::swap(mBuffer, buffer);
+			// Transfer the resource and its views together before writing the new range.
+			physx::shdfnd::swap(mBuffer, buffer);
 		}
 
 		if (begin && end > begin)

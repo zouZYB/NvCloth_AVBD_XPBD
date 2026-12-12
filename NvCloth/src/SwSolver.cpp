@@ -29,6 +29,7 @@
 
 #include <foundation/PxProfiler.h>
 #include "SwSolver.h"
+#include "SceneCaptureInternal.h"
 #include "SwCloth.h"
 #include "ClothImpl.h"
 #include "SwFabric.h"
@@ -70,6 +71,8 @@ cloth::SwSolver::SwSolver()
 
 cloth::SwSolver::~SwSolver()
 {
+	if (capture::captureActive())
+		capture::captureSolverDestroyed(*this);
 	if (mInterCollisionScratchMem)
 		NV_CLOTH_FREE(mInterCollisionScratchMem);
 
@@ -95,6 +98,8 @@ void cloth::SwSolver::addCloth(Cloth* cloth)
 {
 	addClothAppend(cloth);
 	sortTasks(mSimulatedCloths);
+	if (capture::captureActive())
+		capture::captureMembers(*this, true, &cloth, 1);
 }
 
 void cloth::SwSolver::addCloths(Range<Cloth*> cloths)
@@ -104,6 +109,8 @@ void cloth::SwSolver::addCloths(Range<Cloth*> cloths)
 		addClothAppend(*(cloths.begin() + i));
 	}
 	sortTasks(mSimulatedCloths);
+	if (capture::captureActive())
+		capture::captureMembers(*this, true, cloths.begin(), cloths.size());
 }
 
 void cloth::SwSolver::removeCloth(Cloth* cloth)
@@ -133,6 +140,8 @@ void cloth::SwSolver::removeCloth(Cloth* cloth)
 		if(it != tEnd)
 		{
 			mCloths.replaceWithLast(it);
+			if (capture::captureActive())
+				capture::captureMembers(*this, false, &cloth, 1);
 		}
 	}
 }
@@ -154,6 +163,8 @@ bool cloth::SwSolver::beginSimulation(float dt)
 	if (mSimulatedCloths.empty())
 		return false;
 
+	if (capture::captureActive())
+		capture::captureBegin(*this, dt, mInterCollisionFilter != nullptr);
 	mCurrentDt = dt;
 	beginFrame();
 
@@ -170,6 +181,8 @@ void cloth::SwSolver::endSimulation()
 	NV_CLOTH_ASSERT(!mSimulatedCloths.empty());
 	interCollision();
 	endFrame();
+	if (capture::captureActive())
+		capture::captureEnd(*this);
 }
 
 int cloth::SwSolver::getSimulationChunkCount() const
@@ -200,7 +213,7 @@ void cloth::SwSolver::interCollision()
 		    c->mCurParticles.begin(), c->mPrevParticles.begin(),
 		    c->mSelfCollisionIndices.empty() ? c->mCurParticles.size() : c->mSelfCollisionIndices.size(),
 		    c->mSelfCollisionIndices.empty() ? NULL : &c->mSelfCollisionIndices[0], c->mTargetMotion,
-		    c->mParticleBoundsCenter, c->mParticleBoundsHalfExtent, elasticity * invNumIterations, c->mUserData));
+		    c->mParticleBoundsCenter, c->mParticleBoundsHalfExtent, elasticity * invNumIterations, c->mUserData, c));
 	}
 
 	const uint32_t requiredTempMemorySize = uint32_t(SwInterCollision<Simd4fType>::estimateTemporaryMemory(
@@ -221,7 +234,7 @@ void cloth::SwSolver::interCollision()
 	// run inter-collision
 	SwInterCollision<Simd4fType> collider(mInterCollisionInstances.begin(), mInterCollisionInstances.size(),
 	                                      mInterCollisionDistance, mInterCollisionStiffness, mInterCollisionIterations,
-	                                      mInterCollisionFilter, allocator);
+	                                      mInterCollisionFilter, allocator, capture::captureActive() ? this : nullptr);
 
 	collider();
 }

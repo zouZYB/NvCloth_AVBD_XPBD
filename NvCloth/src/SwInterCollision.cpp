@@ -29,6 +29,7 @@
 
 #include "NvCloth/Callbacks.h"
 #include "SwInterCollision.h"
+#include "SceneCaptureInternal.h"
 #include "SwCollisionHelpers.h"
 #include "BoundingBox.h"
 #include <foundation/PxMat44.h>
@@ -132,9 +133,10 @@ uint32_t longestAxis(const T4f& edgeLength)
 }
 
 template <typename T4f>
-cloth::SwInterCollision<T4f>::SwInterCollision(const cloth::SwInterCollisionData* instances, uint32_t n,
+cloth::SwInterCollision<T4f>::SwInterCollision(cloth::SwInterCollisionData* instances, uint32_t n,
                                                   float colDist, float stiffness, uint32_t iterations,
-                                                  InterCollisionFilter filter, cloth::SwKernelAllocator& alloc)
+                                                  InterCollisionFilter filter, cloth::SwKernelAllocator& alloc,
+                                                  Solver* captureSolver)
 : mInstances(instances)
 , mNumInstances(n)
 , mClothIndices(NULL)
@@ -142,9 +144,12 @@ cloth::SwInterCollision<T4f>::SwInterCollision(const cloth::SwInterCollisionData
 , mNumParticles(0)
 , mTotalParticles(0)
 , mFilter(filter)
+, mCaptureSolver(captureSolver)
 , mAllocator(alloc)
 {
 	NV_CLOTH_ASSERT(mFilter);
+	if (mCaptureSolver)
+		capture::captureInterCollisionOrder(*mCaptureSolver, instances, n);
 
 	mCollisionDistance = simd4f(colDist, colDist, colDist, 0.0f);
 	mCollisionSquareDistance = mCollisionDistance * mCollisionDistance;
@@ -209,7 +214,8 @@ template <typename T4f>
 uint32_t calculatePotentialColliders(const cloth::SwInterCollisionData* cBegin, const cloth::SwInterCollisionData* cEnd,
                                      const T4f& colDist, uint16_t* clothIndices, uint32_t* particleIndices,
                                      cloth::BoundingBox<T4f>& bounds, uint32_t* overlapMasks,
-                                     cloth::InterCollisionFilter filter, cloth::SwKernelAllocator& allocator)
+                                     cloth::InterCollisionFilter filter, cloth::SwKernelAllocator& allocator,
+                                     cloth::Solver* captureSolver)
 {
 	using namespace cloth;
 
@@ -294,7 +300,10 @@ uint32_t calculatePotentialColliders(const cloth::SwInterCollisionData* cBegin, 
 			const SwInterCollisionData& b = cBegin[sortedIndices[j]];
 
 			// check if collision between these shapes is filtered
-			if (!filter(a.mUserData, b.mUserData))
+			const bool allowed = filter(a.mUserData, b.mUserData);
+			if (captureSolver)
+				capture::captureFilter(*captureSolver, *a.mCloth, *b.mCloth, allowed);
+			if (!allowed)
 				continue;
 
 			// set mask bit for this cloth
@@ -412,7 +421,7 @@ void cloth::SwInterCollision<T4f>::operator()()
 
 			mNumParticles =
 			    calculatePotentialColliders(mInstances, mInstances + mNumInstances, mCollisionDistance, mClothIndices,
-			                                mParticleIndices, bounds, mOverlapMasks, mFilter, mAllocator);
+				                                mParticleIndices, bounds, mOverlapMasks, mFilter, mAllocator, mCaptureSolver);
 		}
 
 		// collide

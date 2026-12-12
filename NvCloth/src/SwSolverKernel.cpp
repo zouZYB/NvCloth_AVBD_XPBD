@@ -437,11 +437,16 @@ void applyWind(T4f* __restrict curIt, const T4f* __restrict prevIt, const uint16
 		//not normalized
 		T4f normal = cross3(c2 - c0, c1 - c0);
 
-		T4f doubleArea = sqrt(dot3(normal, normal));
+		T4f areaSquared = dot3(normal, normal);
+		T4f invSqrScale = dot3(delta, delta);
+		// A collapsed triangle has no surface to receive a wind impulse.
+		// Neither a zero normal nor a negligible relative velocity can be normalized.
+		if (!allGreater(areaSquared, gSimd4fZero) || !allGreaterEqual(gSimd4fFloatMax, areaSquared) ||
+		    !allGreaterEqual(invSqrScale, gSimd4fEpsilon) || !allGreaterEqual(gSimd4fFloatMax, invSqrScale))
+			continue;
+		T4f doubleArea = sqrt(areaSquared);
 		normal = normal / doubleArea;
 
-		T4f invSqrScale = dot3(delta, delta);
-		T4f isZero = invSqrScale < gSimd4fEpsilon;
 		T4f scale = rsqrt(invSqrScale);
 		T4f deltaLength = sqrt(invSqrScale);
 
@@ -456,7 +461,7 @@ void applyWind(T4f* __restrict curIt, const T4f* __restrict prevIt, const uint16
 		T4f lift = liftCoefficient * cosTheta * sinTheta * liftDir * deltaLength / itrDt;
 		T4f drag = dragCoefficient * abs(cosTheta) * delta * deltaLength / itrDt; 
 
-		T4f impulse = (drag + lift) * fluidDensity * doubleArea & ~isZero; //fluidDensity compensates for double area
+		T4f impulse = (drag + lift) * fluidDensity * doubleArea; //fluidDensity compensates for double area
 
 		curIt[i0] = c0 - ((impulse * splat<3>(c0)) & sMaskXYZ);
 		curIt[i1] = c1 - ((impulse * splat<3>(c1)) & sMaskXYZ);

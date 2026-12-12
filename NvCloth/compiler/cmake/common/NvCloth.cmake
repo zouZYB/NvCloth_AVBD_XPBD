@@ -4,6 +4,8 @@
 
 MESSAGE("[NvCloth]cmake/common/NvCloth.cmake")
 
+OPTION(NV_CLOTH_ENABLE_SCENE_CAPTURE "Build runtime scene recording and verified replay" ON)
+
 #run 
 #> dir /a-d /b /s
 #in /src, /include, /extensions to list files
@@ -19,6 +21,7 @@ SET( NV_CLOTH_SOURCE_LIST
 	${PROJECT_ROOT_DIR}/include/NvCloth/PhaseConfig.h
 	${PROJECT_ROOT_DIR}/include/NvCloth/Range.h
 	${PROJECT_ROOT_DIR}/include/NvCloth/Solver.h
+	${PROJECT_ROOT_DIR}/include/NvCloth/SceneCapture.h
 	
 	${PROJECT_ROOT_DIR}/include/NvCloth/ps/Ps.h
 	${PROJECT_ROOT_DIR}/include/NvCloth/ps/PsAtomic.h
@@ -38,6 +41,9 @@ SET( NV_CLOTH_SOURCE_LIST
 	${PROJECT_ROOT_DIR}/src/Allocator.cpp
 	${PROJECT_ROOT_DIR}/src/BoundingBox.h
 	${PROJECT_ROOT_DIR}/src/Callbacks.cpp
+	${PROJECT_ROOT_DIR}/src/SceneCapture.cpp
+	${PROJECT_ROOT_DIR}/src/SceneCaptureFile.cpp
+	${PROJECT_ROOT_DIR}/src/SwCapture.cpp
 	${PROJECT_ROOT_DIR}/src/ClothBase.h
 	${PROJECT_ROOT_DIR}/src/ClothClone.h
 	${PROJECT_ROOT_DIR}/src/ClothImpl.h
@@ -151,6 +157,14 @@ SET( NV_CLOTH_SOURCE_LIST
 	${PROJECT_ROOT_DIR}/extensions/src/ClothSimpleTetherCooker.cpp
 )
 
+IF(NOT NV_CLOTH_ENABLE_SCENE_CAPTURE)
+	LIST(REMOVE_ITEM NV_CLOTH_SOURCE_LIST
+		${PROJECT_ROOT_DIR}/src/SceneCaptureFile.cpp
+		${PROJECT_ROOT_DIR}/src/SwCapture.cpp
+		${PROJECT_ROOT_DIR}/src/cuda/CuCapture.cpp
+		${PROJECT_ROOT_DIR}/src/dx/DxCapture.cpp)
+	LIST(APPEND NVCLOTH_COMPILE_DEFS NV_CLOTH_DISABLE_SCENE_CAPTURE=1)
+ENDIF()
 ADD_LIBRARY(NvCloth ${NVCLOTH_LIBTYPE} ${NV_CLOTH_SOURCE_LIST})
 
 foreach(source IN LISTS NV_CLOTH_SOURCE_LIST)

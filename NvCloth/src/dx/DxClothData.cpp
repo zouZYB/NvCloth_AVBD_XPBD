@@ -150,7 +150,7 @@ cloth::DxFrameData::DxFrameData(DxCloth& cloth, uint32_t numSharedPositions, con
 	mStartSeparationConstrainsOffset = cloth.mSeparationConstraints.mStart.empty() ? uint32_t(-1) : cloth.mSeparationConstraints.mStart.mOffset;
 	mTargetSeparationConstrainsOffset = cloth.mSeparationConstraints.mTarget.empty() ? mStartSeparationConstrainsOffset : cloth.mSeparationConstraints.mTarget.mOffset;
 
-	mParticleAccelerationsOffset = cloth.mParticleAccelerations.mOffset;
+	mParticleAccelerationsOffset = cloth.mParticleAccelerations.empty() ? uint32_t(-1) : cloth.mParticleAccelerations.mOffset;
 	mRestPositionsOffset = cloth.mRestPositions.empty() ? uint32_t(-1) : cloth.mRestPositions.mOffset;
 
 	mInitSelfCollisionData = cloth.mInitSelfCollisionData;

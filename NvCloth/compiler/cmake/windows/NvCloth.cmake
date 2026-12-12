@@ -32,6 +32,7 @@ IF(${NV_CLOTH_ENABLE_CUDA})
 LIST(APPEND NVCLOTH_PLATFORM_SOURCE_FILES
 	${PROJECT_ROOT_DIR}/src/cuda/CuCheckSuccess.h
 	${PROJECT_ROOT_DIR}/src/cuda/CuCloth.cpp
+	${PROJECT_ROOT_DIR}/src/cuda/CuCapture.cpp
 	${PROJECT_ROOT_DIR}/src/cuda/CuCloth.h
 	${PROJECT_ROOT_DIR}/src/cuda/CuClothClone.cpp
 	${PROJECT_ROOT_DIR}/src/cuda/CuClothData.cpp
@@ -62,6 +63,7 @@ LIST(APPEND NVCLOTH_PLATFORM_SOURCE_FILES
 	${PROJECT_ROOT_DIR}/src/dx/DxBatchedVector.h
 	${PROJECT_ROOT_DIR}/src/dx/DxCheckSuccess.h
 	${PROJECT_ROOT_DIR}/src/dx/DxCloth.cpp
+	${PROJECT_ROOT_DIR}/src/dx/DxCapture.cpp
 	${PROJECT_ROOT_DIR}/src/dx/DxCloth.h
 	${PROJECT_ROOT_DIR}/src/dx/DxClothClone.cpp
 	${PROJECT_ROOT_DIR}/src/dx/DxClothData.cpp
@@ -98,7 +100,7 @@ IF(${NV_CLOTH_ENABLE_DX11})
 SET(NVCLOTH_HLSL_FILES
 	${PROJECT_ROOT_DIR}/src/dx/DxSolverKernel.hlsl
 )
-set_source_files_properties(${NVCLOTH_HLSL_FILES} PROPERTIES VS_SHADER_TYPE Compute VS_SHADER_MODEL 5.0 VS_SHADER_FLAGS "/Vn gDxSolverKernel /Fh ${PROJECT_ROOT_DIR}/src/dx/DxSolverKernelBlob.h")
+set_source_files_properties(${NVCLOTH_HLSL_FILES} PROPERTIES VS_SHADER_TYPE Compute VS_SHADER_MODEL 5.0 VS_SHADER_FLAGS "/Vn gDxSolverKernel /Fh \"$(IntDir)NvClothDxShader.h\"")
 ENDIF()
 
 SET(NVCLOTH_PLATFORM_SOURCE_FILES ${NVCLOTH_PLATFORM_SOURCE_FILES} ${NVCLOTH_HLSL_FILES} ${NVCLOTH_AVX_SOURCE_FILES})
@@ -166,6 +168,13 @@ SET(NVCLOTH_LIBTYPE SHARED)
 
 # include common NvCloth settings
 INCLUDE(../common/NvCloth.cmake)
+
+# Visual Studio compiles HLSL before C++. Keep each configuration's
+# generated header with its intermediate files, outside the source tree.
+IF(NV_CLOTH_ENABLE_DX11 AND CMAKE_GENERATOR MATCHES "^Visual Studio")
+    TARGET_COMPILE_DEFINITIONS(NvCloth PRIVATE NV_CLOTH_GENERATED_DX_SHADER)
+    TARGET_COMPILE_OPTIONS(NvCloth PRIVATE "/I$(IntDir).")
+ENDIF()
 
 # Add linked libraries
 

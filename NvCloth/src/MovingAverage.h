@@ -70,6 +70,34 @@ struct MovingAverage
 	{
 		return mSize;
 	}
+
+	uint32_t sampleCount() const { return uint32_t(mCount); }
+	uint32_t sampleBegin() const { return uint32_t(mBegin); }
+
+	// Persist the live samples in the same order in which average() accumulates them.
+	void copySamples(void* destination) const
+	{
+		const int first = std::min(mCount, mSize - mBegin);
+		memcpy(destination, mData + mBegin, size_t(first) * sizeof(float));
+		memcpy(static_cast<unsigned char*>(destination) + size_t(first) * sizeof(float),
+		       mData, size_t(mCount - first) * sizeof(float));
+	}
+
+	void restoreSamples(const void* source, uint32_t begin, uint32_t count, uint32_t capacity)
+	{
+		if (capacity != uint32_t(mSize))
+		{
+			NV_CLOTH_FREE(mData);
+			mData = static_cast<float*>(NV_CLOTH_ALLOC(size_t(capacity) * sizeof(float), "MovingAverage"));
+		}
+		const uint32_t first = std::min(count, capacity - begin);
+		memcpy(mData + begin, source, size_t(first) * sizeof(float));
+		memcpy(mData, static_cast<const unsigned char*>(source) + size_t(first) * sizeof(float),
+		       size_t(count - first) * sizeof(float));
+		mBegin = int32_t(begin);
+		mCount = int32_t(count);
+		mSize = int32_t(capacity);
+	}
 	
 	void resize(uint32_t n)
 	{

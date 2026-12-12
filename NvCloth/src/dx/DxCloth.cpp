@@ -27,6 +27,7 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
+#include "../SceneCaptureInternal.h"
 #include "DxCloth.h"
 #include "DxFabric.h"
 #include "DxFactory.h"
@@ -253,24 +254,16 @@ void cloth::DxCloth::setPhaseConfigInternal(Range<const PhaseConfig> configs)
 
 cloth::Range<PxVec4> cloth::DxCloth::push(cloth::DxConstraints& constraints)
 {
-	if (!constraints.mTarget.capacity())
+	DxContextLock contextLock(mFactory);
+	if (constraints.mStart.empty())
+		constraints.mStart.resize(mNumParticles);
+	else if (constraints.mTarget.empty())
 	{
-		DxContextLock contextLock(mFactory);
-		constraints.mTarget.reserve(mNumParticles);
-	}
-	if (constraints.mHostCopy.empty())
+		// Two writes before beginFrame can supply both endpoints. Preserve the
+		// pending start before handing the same host range out for the target.
+		if (!constraints.mHostCopy.empty())
+			constraints.mStart = constraints.mHostCopy;
 		constraints.mTarget.resize(mNumParticles);
-
-	if (constraints.mStart.empty()) // initialize start first
-	{
-		DxContextLock contextLock(mFactory);
-		constraints.mStart.swap(constraints.mTarget);
-	}
-
-	if (!constraints.mHostCopy.capacity())
-	{
-		DxContextLock contextLock(mFactory);
-		constraints.mHostCopy.reserve(mNumParticles);
 	}
 	constraints.mHostCopy.resizeUninitialized(mNumParticles);
 
@@ -283,6 +276,7 @@ void cloth::DxCloth::clear(cloth::DxConstraints& constraints)
 	DxContextLock contextLock(mFactory);
 	constraints.mStart.clear();
 	constraints.mTarget.clear();
+	constraints.mHostCopy.clear();
 }
 
 void cloth::DxCloth::mapParticles()
@@ -350,6 +344,7 @@ void DxCloth::unlockParticles() const
 
 MappedRange<PxVec4> DxCloth::getCurrentParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getCurrentParticles");
 	wakeUp();
 	lockParticles();
 	mDeviceParticlesDirty = true;
@@ -365,6 +360,7 @@ MappedRange<const PxVec4> DxCloth::getCurrentParticles() const
 
 MappedRange<PxVec4> DxCloth::getPreviousParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getPreviousParticles");
 	wakeUp();
 	lockParticles();
 	mDeviceParticlesDirty = true;
@@ -380,6 +376,7 @@ MappedRange<const PxVec4> DxCloth::getPreviousParticles() const
 
 GpuParticles DxCloth::getGpuParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getGpuParticles");
 	ID3D11Buffer* buffer = mParticles.buffer();
 	PxVec4* offset = (PxVec4*)nullptr + mParticles.mOffset;
 	GpuParticles result = { offset, offset + mNumParticles, buffer };
@@ -388,6 +385,7 @@ GpuParticles DxCloth::getGpuParticles()
 
 void DxCloth::setPhaseConfig(Range<const PhaseConfig> configs)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setPhaseConfig", configs);
 	Vector<PhaseConfig>::Type transformedConfigs;
 	transformedConfigs.reserve(configs.size());
 
@@ -404,6 +402,7 @@ void DxCloth::setPhaseConfig(Range<const PhaseConfig> configs)
 
 void DxCloth::setSelfCollisionIndices(Range<const uint32_t> indices)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSelfCollisionIndices", indices);
 	ContextLockType lock(mFactory);
 	mSelfCollisionIndices.assign(indices.begin(), indices.end());
 	mSelfCollisionIndicesHost.assign(indices.begin(), indices.end());
@@ -418,6 +417,7 @@ uint32_t DxCloth::getNumVirtualParticles() const
 
 Range<PxVec4> DxCloth::getParticleAccelerations()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getParticleAccelerations");
 	if (mParticleAccelerations.empty())
 	{
 		DxContextLock contextLock(mFactory);
@@ -439,6 +439,7 @@ Range<PxVec4> DxCloth::getParticleAccelerations()
 
 void DxCloth::clearParticleAccelerations()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearParticleAccelerations");
 	DxContextLock contextLock(mFactory);
 	mParticleAccelerations.clear();
 	Vector<PxVec4>::Type().swap(mParticleAccelerationsHostCopy);
@@ -476,6 +477,7 @@ uint32_t calculateNumReplays(const Vector<Vec4u>::Type& triplets, const Vector<u
 
 void DxCloth::setVirtualParticles(Range<const uint32_t[4]> indices, Range<const PxVec3> weights)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setVirtualParticles", indices, weights);
 	// shuffle indices to form independent SIMD sets
 	TripletScheduler scheduler(indices);
 	scheduler.warp(mNumParticles, 32);

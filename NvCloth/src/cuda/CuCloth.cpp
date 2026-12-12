@@ -27,6 +27,7 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
+#include "../SceneCaptureInternal.h"
 #include "CuCloth.h"
 #include "CuFabric.h"
 #include "CuFactory.h"
@@ -334,6 +335,7 @@ void CuCloth::unlockParticles() const
 
 MappedRange<PxVec4> CuCloth::getCurrentParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getCurrentParticles");
 	wakeUp();
 	lockParticles();
 	mDeviceParticlesDirty = true;
@@ -348,6 +350,7 @@ MappedRange<const PxVec4> CuCloth::getCurrentParticles() const
 
 MappedRange<PxVec4> CuCloth::getPreviousParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getPreviousParticles");
 	wakeUp();
 	lockParticles();
 	mDeviceParticlesDirty = true;
@@ -362,6 +365,7 @@ MappedRange<const PxVec4> CuCloth::getPreviousParticles() const
 
 GpuParticles CuCloth::getGpuParticles()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getGpuParticles");
 	syncDeviceParticles();
 	mHostParticlesDirty = true;
 	PxVec4* particles = mParticles.begin().get();
@@ -371,6 +375,7 @@ GpuParticles CuCloth::getGpuParticles()
 
 void CuCloth::setPhaseConfig(Range<const PhaseConfig> configs)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setPhaseConfig", configs);
 	Vector<PhaseConfig>::Type transformedConfigs;
 	transformedConfigs.reserve(configs.size());
 
@@ -386,6 +391,7 @@ void CuCloth::setPhaseConfig(Range<const PhaseConfig> configs)
 
 void CuCloth::setSelfCollisionIndices(Range<const uint32_t> indices)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSelfCollisionIndices", indices);
 	ContextLockType lock(mFactory);
 	mSelfCollisionIndices.assign(indices.begin(), indices.end());
 	mSelfCollisionIndicesHost.assign(indices.begin(), indices.end());
@@ -400,6 +406,7 @@ uint32_t CuCloth::getNumVirtualParticles() const
 
 Range<PxVec4> CuCloth::getParticleAccelerations()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getParticleAccelerations");
 	if (mParticleAccelerations.empty())
 	{
 		CuContextLock contextLock(mFactory);
@@ -421,6 +428,7 @@ Range<PxVec4> CuCloth::getParticleAccelerations()
 
 void CuCloth::clearParticleAccelerations()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearParticleAccelerations");
 	CuContextLock contextLock(mFactory);
 	CuDeviceVector<PxVec4>(mFactory.mContext).swap(mParticleAccelerations);
 	CuHostVector<PxVec4, CU_MEMHOSTALLOC_DEVICEMAP>::Type(mFactory.mContext).swap(mParticleAccelerationsHostCopy);
@@ -457,6 +465,7 @@ namespace
 
 void CuCloth::setVirtualParticles(Range<const uint32_t[4]> indices, Range<const PxVec3> weights)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setVirtualParticles", indices, weights);
 	// shuffle indices to form independent SIMD sets
 	TripletScheduler scheduler(indices);
 	scheduler.warp(mNumParticles, 32);

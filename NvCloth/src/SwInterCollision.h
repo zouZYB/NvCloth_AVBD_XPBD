@@ -41,6 +41,8 @@ namespace cloth
 {
 
 class SwCloth;
+class Cloth;
+class Solver;
 struct SwClothData;
 
 typedef StackAllocator<16> SwKernelAllocator;
@@ -54,7 +56,7 @@ struct SwInterCollisionData
 	}
 	SwInterCollisionData(physx::PxVec4* particles, physx::PxVec4* prevParticles, uint32_t numParticles, uint32_t* indices,
 	                     const physx::PxTransform& globalPose, const physx::PxVec3& boundsCenter, const physx::PxVec3& boundsHalfExtents,
-	                     float impulseScale, void* userData)
+	                     float impulseScale, void* userData, const Cloth* cloth)
 	: mParticles(particles)
 	, mPrevParticles(prevParticles)
 	, mNumParticles(numParticles)
@@ -64,6 +66,7 @@ struct SwInterCollisionData
 	, mBoundsHalfExtent(boundsHalfExtents)
 	, mImpulseScale(impulseScale)
 	, mUserData(userData)
+	, mCloth(cloth)
 	{
 	}
 
@@ -76,6 +79,7 @@ struct SwInterCollisionData
 	physx::PxVec3 mBoundsHalfExtent;
 	float mImpulseScale;
 	void* mUserData;
+	const Cloth* mCloth; // user data may be shared by multiple cloth instances
 };
 
 template <typename T4f>
@@ -83,8 +87,9 @@ class SwInterCollision
 {
 
   public:
-	SwInterCollision(const SwInterCollisionData* cloths, uint32_t n, float colDist, float stiffness,
-	                 uint32_t iterations, InterCollisionFilter filter, cloth::SwKernelAllocator& alloc);
+	SwInterCollision(SwInterCollisionData* cloths, uint32_t n, float colDist, float stiffness,
+	                 uint32_t iterations, InterCollisionFilter filter, cloth::SwKernelAllocator& alloc,
+	                 Solver* captureSolver);
 
 	~SwInterCollision();
 
@@ -129,6 +134,7 @@ class SwInterCollision
 	uint32_t mTotalParticles;
 
 	InterCollisionFilter mFilter;
+	Solver* mCaptureSolver;
 
 	SwKernelAllocator& mAllocator;
 

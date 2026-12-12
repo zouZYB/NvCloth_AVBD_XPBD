@@ -27,6 +27,7 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
+#include "../SceneCaptureInternal.h"
 #include "CuFabric.h"
 #include "CuContextLock.h"
 #include "CuFactory.h"
@@ -191,6 +192,7 @@ uint32_t cloth::CuFabric::getNumTriangles() const
 
 void cloth::CuFabric::scaleRestvalues(float scale)
 {
+	capture::operation(static_cast<const Fabric*>(this), "scaleRestvalues", scale);
 	CuContextLock contextLock(mFactory);
 
 	Vector<float>::Type restvalues(uint32_t(mRestvalues.size()));
@@ -205,6 +207,7 @@ void cloth::CuFabric::scaleRestvalues(float scale)
 
 void cloth::CuFabric::scaleTetherLengths(float scale)
 {
+	capture::operation(static_cast<const Fabric*>(this), "scaleTetherLengths", scale);
 	// cloth instances won't pick this up until CuClothData is dirty!
 	mTetherLengthScale *= scale;
 }

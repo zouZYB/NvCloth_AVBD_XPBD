@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include "../SceneCaptureInternal.h"
 #include "NvCloth/Solver.h"
 #include "CuClothData.h"
 #include "CuPinnedAllocator.h"
@@ -76,6 +77,7 @@ public:
 
 	virtual void setInterCollisionDistance(float distance)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionDistance", distance);
 		mInterCollisionDistance = distance;
 	}
 	virtual float getInterCollisionDistance() const
@@ -84,6 +86,7 @@ public:
 	}
 	virtual void setInterCollisionStiffness(float stiffness)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionStiffness", stiffness);
 		mInterCollisionStiffness = stiffness;
 	}
 	virtual float getInterCollisionStiffness() const
@@ -92,6 +95,7 @@ public:
 	}
 	virtual void setInterCollisionNbIterations(uint32_t nbIterations)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionNbIterations", nbIterations);
 		mInterCollisionIterations = nbIterations;
 	}
 	virtual uint32_t getInterCollisionNbIterations() const
@@ -100,6 +104,7 @@ public:
 	}
 	virtual void setInterCollisionFilter(InterCollisionFilter filter)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionFilter", filter != NULL);
 		mInterCollisionFilter = filter;
 	}
 

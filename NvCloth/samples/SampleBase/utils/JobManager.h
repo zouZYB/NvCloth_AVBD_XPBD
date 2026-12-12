@@ -11,6 +11,7 @@
 #pragma once
 
 #include <foundation/PxErrorCallback.h>
+#include <functional>
 #include <regex>
 #include "CallbackImplementations.h"
 #include <mutex>

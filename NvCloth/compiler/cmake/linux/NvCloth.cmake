@@ -41,6 +41,7 @@ IF(${NV_CLOTH_ENABLE_CUDA})
 LIST(APPEND NVCLOTH_PLATFORM_SOURCE_FILES
 	${PROJECT_ROOT_DIR}/src/cuda/CuCheckSuccess.h
 	${PROJECT_ROOT_DIR}/src/cuda/CuCloth.cpp
+	${PROJECT_ROOT_DIR}/src/cuda/CuCapture.cpp
 	${PROJECT_ROOT_DIR}/src/cuda/CuCloth.h
 	${PROJECT_ROOT_DIR}/src/cuda/CuClothClone.cpp
 	${PROJECT_ROOT_DIR}/src/cuda/CuClothData.cpp

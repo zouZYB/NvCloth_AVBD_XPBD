@@ -414,6 +414,7 @@ namespace shdfnd
 template <typename T>
 void swap(nv::cloth::DxBuffer<T>& left, nv::cloth::DxBuffer<T>& right)
 {
+	using nv::cloth::ps::swap;
 	swap(left.mCapacity, right.mCapacity);
 	swap(left.mBuffer, right.mBuffer);
 	swap(left.mManager, right.mManager);

@@ -27,6 +27,7 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
+#include "SceneCaptureInternal.h"
 #include "SwFabric.h"
 #include "SwFactory.h"
 #include "ps/PsSort.h"
@@ -187,6 +188,7 @@ uint32_t cloth::SwFabric::getNumTriangles() const
 
 void cloth::SwFabric::scaleRestvalues(float scale)
 {
+	capture::operation(static_cast<const Fabric*>(this), "scaleRestvalues", scale);
 	RestvalueContainer::Iterator rIt, rEnd = mRestvalues.end();
 	for (rIt = mRestvalues.begin(); rIt != rEnd; ++rIt)
 		*rIt *= scale;
@@ -194,5 +196,6 @@ void cloth::SwFabric::scaleRestvalues(float scale)
 
 void cloth::SwFabric::scaleTetherLengths(float scale)
 {
+	capture::operation(static_cast<const Fabric*>(this), "scaleTetherLengths", scale);
 	mTetherLengthScale *= scale;
 }

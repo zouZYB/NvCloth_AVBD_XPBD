@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include "SceneCaptureInternal.h"
 #include "NvCloth/Solver.h"
 #include "SwInterCollision.h"
 
@@ -77,6 +78,7 @@ class SwSolver : public Solver
 
 	virtual void setInterCollisionDistance(float distance) override
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionDistance", distance);
 		mInterCollisionDistance = distance;
 	}
 	virtual float getInterCollisionDistance() const override
@@ -86,6 +88,7 @@ class SwSolver : public Solver
 
 	virtual void setInterCollisionStiffness(float stiffness) override
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionStiffness", stiffness);
 		mInterCollisionStiffness = stiffness;
 	}
 	virtual float getInterCollisionStiffness() const override
@@ -95,6 +98,7 @@ class SwSolver : public Solver
 
 	virtual void setInterCollisionNbIterations(uint32_t nbIterations) override
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionNbIterations", nbIterations);
 		mInterCollisionIterations = nbIterations;
 	}
 	virtual uint32_t getInterCollisionNbIterations() const override
@@ -104,6 +108,7 @@ class SwSolver : public Solver
 
 	virtual void setInterCollisionFilter(InterCollisionFilter filter) override
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionFilter", filter != NULL);
 		mInterCollisionFilter = filter;
 	}
 

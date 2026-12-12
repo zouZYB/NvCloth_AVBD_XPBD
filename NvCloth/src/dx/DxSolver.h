@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include "../SceneCaptureInternal.h"
 #include "NvCloth/Solver.h"
 #include "DxClothData.h"
 #include "DxContextLock.h"
@@ -74,6 +75,7 @@ class DxSolver : private DxContextLock, public Solver
 
 	virtual void setInterCollisionDistance(float distance)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionDistance", distance);
 		mInterCollisionDistance = distance;
 	}
 	virtual float getInterCollisionDistance() const
@@ -82,6 +84,7 @@ class DxSolver : private DxContextLock, public Solver
 	}
 	virtual void setInterCollisionStiffness(float stiffness)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionStiffness", stiffness);
 		mInterCollisionStiffness = stiffness;
 	}
 	virtual float getInterCollisionStiffness() const
@@ -90,6 +93,7 @@ class DxSolver : private DxContextLock, public Solver
 	}
 	virtual void setInterCollisionNbIterations(uint32_t nbIterations)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionNbIterations", nbIterations);
 		mInterCollisionIterations = nbIterations;
 	}
 	virtual uint32_t getInterCollisionNbIterations() const
@@ -98,6 +102,7 @@ class DxSolver : private DxContextLock, public Solver
 	}
 	virtual void setInterCollisionFilter(InterCollisionFilter filter)
 	{
+		capture::operation(static_cast<const Solver*>(this), "setInterCollisionFilter", filter != NULL);
 		mInterCollisionFilter = filter;
 	}
 

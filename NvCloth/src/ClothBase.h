@@ -106,6 +106,7 @@ void copy(DstCloth& dstCloth, const SrcCloth& srcCloth)
 	dstCloth.mCurrentMotion = srcCloth.mCurrentMotion;
 	dstCloth.mLinearVelocity = srcCloth.mLinearVelocity;
 	dstCloth.mAngularVelocity = srcCloth.mAngularVelocity;
+	dstCloth.mIgnoreVelocityDiscontinuityNextFrame = srcCloth.mIgnoreVelocityDiscontinuityNextFrame;
 	dstCloth.mPrevIterDt = srcCloth.mPrevIterDt;
 	dstCloth.mIterDtAvg = srcCloth.mIterDtAvg;
 	dstCloth.mTetherConstraintLogStiffness = srcCloth.mTetherConstraintLogStiffness;
@@ -116,6 +117,7 @@ void copy(DstCloth& dstCloth, const SrcCloth& srcCloth)
 	dstCloth.mWind = srcCloth.mWind;
 	dstCloth.mDragLogCoefficient = srcCloth.mDragLogCoefficient;
 	dstCloth.mLiftLogCoefficient = srcCloth.mLiftLogCoefficient;
+	dstCloth.mFluidDensity = srcCloth.mFluidDensity;
 	dstCloth.mEnableContinuousCollision = srcCloth.mEnableContinuousCollision;
 	dstCloth.mCollisionMassScale = srcCloth.mCollisionMassScale;
 	dstCloth.mFriction = srcCloth.mFriction;

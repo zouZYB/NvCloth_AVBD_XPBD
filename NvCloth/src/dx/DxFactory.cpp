@@ -38,7 +38,11 @@
 
 #if NV_CLOTH_ENABLE_DX11
 
+#ifdef NV_CLOTH_GENERATED_DX_SHADER
+#include <NvClothDxShader.h>
+#else
 #include "DxSolverKernelBlob.h"
+#endif
 
 using namespace physx;
 using namespace nv;
@@ -249,7 +253,12 @@ void cloth::DxFactory::extractFabricData(const Fabric& fabric, Range<uint32_t> p
 
 	if (!triangles.empty())
 	{
-		// todo triangles
+		NV_CLOTH_ASSERT(triangles.size() == dxFabric.getNumTriangles() * 3);
+		Vector<uint32_t>::Type packed(dxFabric.mTriangles.size());
+		copyToHost(packed.begin(), dxFabric.mTriangles.buffer(), dxFabric.mTriangles.mOffset * sizeof(uint32_t),
+			uint32_t(packed.size() * sizeof(uint32_t)));
+		for (uint32_t i = 0; i < triangles.size(); ++i)
+			triangles[i] = (packed[i / 2] >> (16 * (i % 2))) & 0xffff;
 	}
 }
 
@@ -322,7 +331,8 @@ void cloth::DxFactory::extractFabricData(const Fabric& fabric, Range<uint32_t> p
 				: dxCloth.mMotionConstraints.mStart;
 
 			NV_CLOTH_ASSERT(destConstraints.size() == srcConstraints.size());
-			copyToHost(destConstraints.begin(), srcConstraints.buffer(), 0, destConstraints.size() * sizeof(PxVec4));
+			copyToHost(destConstraints.begin(), srcConstraints.buffer(), srcConstraints.mOffset * sizeof(PxVec4),
+				destConstraints.size() * sizeof(PxVec4));
 		}
 	}
 
@@ -349,7 +359,8 @@ void cloth::DxFactory::extractFabricData(const Fabric& fabric, Range<uint32_t> p
 
 			NV_CLOTH_ASSERT(destConstraints.size() == srcConstraints.size());
 
-			copyToHost(destConstraints.begin(), srcConstraints.buffer(), 0, destConstraints.size() * sizeof(PxVec4));
+			copyToHost(destConstraints.begin(), srcConstraints.buffer(), srcConstraints.mOffset * sizeof(PxVec4),
+				destConstraints.size() * sizeof(PxVec4));
 		}
 	}
 
@@ -389,48 +400,29 @@ void cloth::DxFactory::extractFabricData(const Fabric& fabric, Range<uint32_t> p
 
 		DxContextLock contextLock(*this);
 
-		const DxCloth& dxCloth = static_cast<const DxCloth&>(cloth);
-
-		if (destWeights.size() > 0)
+		DxCloth& dxCloth = const_cast<DxCloth&>(static_cast<const DxCloth&>(cloth));
+		if (!destWeights.empty())
 		{
-			uint32_t numWeights = cloth.getNumVirtualParticleWeights();
-
-			Vector<PxVec4>::Type hostWeights(numWeights, PxVec4(0.0f));
-			//copyToHost(hostWeights.begin(), dxCloth.mVirtualParticleWeights.mBuffer.mBuffer, 0,
-			//	hostWeights.size() * sizeof(PxVec4));
-			NV_CLOTH_ASSERT(hostWeights.size() == dxCloth.mVirtualParticleWeights.size());
-			intrinsics::memCopy(hostWeights.begin(), DxCloth::MappedVec4fVectorType(const_cast<DxCloth&>(dxCloth).mVirtualParticleWeights).begin(),
-				destIndices.size() * sizeof(uint32_t));
-
-			// convert weights to Vec3f
-			PxVec3* destIt = reinterpret_cast<PxVec3*>(destWeights.begin());
-			Vector<PxVec4>::Type::ConstIterator srcIt = hostWeights.begin();
-			Vector<PxVec4>::Type::ConstIterator srcEnd = srcIt + numWeights;
-			for (; srcIt != srcEnd; ++srcIt, ++destIt)
-				*destIt = reinterpret_cast<const PxVec3&>(*srcIt);
-
-			NV_CLOTH_ASSERT(destIt <= destWeights.end());
+			DxCloth::MappedVec4fVectorType weights(dxCloth.mVirtualParticleWeights, D3D11_MAP_READ);
+			NV_CLOTH_ASSERT(destWeights.size() >= weights.size());
+			if (destWeights.size() < weights.size()) return;
+			for (uint32_t i = 0; i < weights.size(); ++i)
+				destWeights[i] = weights[i].getXYZ();
 		}
 
-		if (destIndices.size() > 0)
+		if (!destIndices.empty())
 		{
-			uint32_t numIndices = cloth.getNumVirtualParticles();
-
-			Vector<Vec4us>::Type hostIndices(numIndices);
-			//copyToHost(hostIndices.begin(), dxCloth.mVirtualParticleIndices.mBuffer.mBuffer, 0,
-			//	hostIndices.size() * sizeof(Vec4us));
-			NV_CLOTH_ASSERT(hostIndices.size() == dxCloth.mVirtualParticleIndices.size());
-			intrinsics::memCopy(hostIndices.begin(), DxCloth::MappedVec4usVectorType(const_cast<DxCloth&>(dxCloth).mVirtualParticleIndices).begin(),
-				destIndices.size() * sizeof(uint32_t));
-
-			// convert indices to 32 bit
-			Vec4u* destIt = reinterpret_cast<Vec4u*>(destIndices.begin());
-			Vector<Vec4us>::Type::ConstIterator srcIt = hostIndices.begin();
-			Vector<Vec4us>::Type::ConstIterator srcEnd = srcIt + numIndices;
-			for (; srcIt != srcEnd; ++srcIt, ++destIt)
-				*destIt = Vec4u(*srcIt);
-
-			NV_CLOTH_ASSERT(&array(*destIt) <= destIndices.end());
+			DxCloth::MappedVec4usVectorType indices(dxCloth.mVirtualParticleIndices, D3D11_MAP_READ);
+			NV_CLOTH_ASSERT(destIndices.size() >= indices.size());
+			if (destIndices.size() < indices.size()) return;
+			for (uint32_t i = 0; i < indices.size(); ++i)
+			{
+				const Vec4us& v = indices[i];
+				destIndices[i][0] = v.x;
+				destIndices[i][1] = v.y;
+				destIndices[i][2] = v.z;
+				destIndices[i][3] = v.w;
+			}
 		}
 	}
 

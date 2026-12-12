@@ -59,11 +59,12 @@ public:
 	virtual void onTerminate() { autoDeinitialize(); }
 
 	SceneController* getSceneController() { return mSceneController; }
+	const std::vector<nv::cloth::Solver*>& getSolvers() const { return mSolverList; }
 
-	static int AddSceneFactory(Scene* (*create)(SceneController*), const char* name) { sSceneFactories.push_back(SceneFactory(create, name)); return (int)sSceneFactories.size(); }
-	static Scene* CreateScene(int index, SceneController* controller) { return sSceneFactories[index].Create(controller); }
-	static const char* GetSceneName(int index) { return sSceneFactories[index].mName; }
-	static int GetSceneCount() { return (int)sSceneFactories.size(); }
+	static int AddSceneFactory(Scene* (*create)(SceneController*), const char* name) { sceneFactories().emplace_back(create, name); return GetSceneCount(); }
+	static Scene* CreateScene(int index, SceneController* controller) { return sceneFactories()[index].Create(controller); }
+	static const char* GetSceneName(int index) { return sceneFactories()[index].mName; }
+	static int GetSceneCount() { return (int)sceneFactories().size(); }
 
 protected:
 	//Helper functions to enable automatic deinitialize
@@ -119,7 +120,7 @@ private:
 	std::vector<Renderable*> mRenderableList;
 	std::vector<std::function<void(void)>> mCleanupCallbackList;
 
-	static std::vector<SceneFactory> sSceneFactories;
+	static std::vector<SceneFactory>& sceneFactories();
 
 	enum
 	{

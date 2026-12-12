@@ -29,6 +29,7 @@
 
 #pragma once
 
+#include "SceneCaptureInternal.h"
 #include "NvCloth/Cloth.h"
 #include "NvCloth/Fabric.h"
 #include <foundation/PxVec4.h>
@@ -251,6 +252,7 @@ inline Factory& ClothImpl<T>::getFactory() const
 template <typename T>
 inline void ClothImpl<T>::setTranslation(const physx::PxVec3& trans)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setTranslation", trans);
 	physx::PxVec3 t = reinterpret_cast<const physx::PxVec3&>(trans);
 	if (t == mTargetMotion.p)
 		return;
@@ -262,6 +264,7 @@ inline void ClothImpl<T>::setTranslation(const physx::PxVec3& trans)
 template <typename T>
 inline void ClothImpl<T>::setRotation(const physx::PxQuat& q)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setRotation", q);
 	if ((q - mTargetMotion.q).magnitudeSquared() == 0.0f)
 		return;
 
@@ -284,6 +287,7 @@ inline const physx::PxQuat& ClothImpl<T>::getRotation() const
 template <typename T>
 inline void ClothImpl<T>::clearInertia()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearInertia");
 	mCurrentMotion = mTargetMotion;
 	mLinearVelocity = physx::PxVec3(0.0);
 	mAngularVelocity = physx::PxVec3(0.0);
@@ -295,6 +299,7 @@ inline void ClothImpl<T>::clearInertia()
 template <typename T>
 inline void ClothImpl<T>::teleport(const physx::PxVec3& delta)
 {
+	capture::operation(static_cast<const Cloth*>(this), "teleport", delta);
 	mCurrentMotion.p += delta;
 	mTargetMotion.p += delta;
 }
@@ -302,6 +307,7 @@ inline void ClothImpl<T>::teleport(const physx::PxVec3& delta)
 template <typename T>
 inline void ClothImpl<T>::teleportToLocation(const physx::PxVec3& translation, const physx::PxQuat& rotation)
 {
+	capture::operation(static_cast<const Cloth*>(this), "teleportToLocation", translation, rotation);
 	mCurrentMotion.p = translation;
 	mCurrentMotion.q = rotation;
 	mTargetMotion.p = translation;
@@ -311,6 +317,7 @@ inline void ClothImpl<T>::teleportToLocation(const physx::PxVec3& translation, c
 template <typename T>
 inline void ClothImpl<T>::ignoreVelocityDiscontinuity()
 {
+	capture::operation(static_cast<const Cloth*>(this), "ignoreVelocityDiscontinuity");
 	mIgnoreVelocityDiscontinuityNextFrame = true;
 }
 
@@ -323,6 +330,7 @@ inline float ClothImpl<T>::getPreviousIterationDt() const
 template <typename T>
 inline void ClothImpl<T>::setGravity(const physx::PxVec3& gravity)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setGravity", gravity);
 	physx::PxVec3 value = gravity;
 	if (value == mGravity)
 		return;
@@ -364,6 +372,7 @@ inline physx::PxVec3 safeExp2(const physx::PxVec3& v)
 template <typename T>
 inline void ClothImpl<T>::setDamping(const physx::PxVec3& damping)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setDamping", damping);
 	physx::PxVec3 value = safeLog2(physx::PxVec3(1.f) - damping);
 	if (value == mLogDamping)
 		return;
@@ -381,6 +390,7 @@ inline physx::PxVec3 ClothImpl<T>::getDamping() const
 template <typename T>
 inline void ClothImpl<T>::setLinearDrag(const physx::PxVec3& drag)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setLinearDrag", drag);
 	physx::PxVec3 value = safeLog2(physx::PxVec3(1.f) - drag);
 	if (value == mLinearLogDrag)
 		return;
@@ -398,6 +408,7 @@ inline physx::PxVec3 ClothImpl<T>::getLinearDrag() const
 template <typename T>
 inline void ClothImpl<T>::setAngularDrag(const physx::PxVec3& drag)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setAngularDrag", drag);
 	physx::PxVec3 value = safeLog2(physx::PxVec3(1.f) - drag);
 	if (value == mAngularLogDrag)
 		return;
@@ -415,6 +426,7 @@ inline physx::PxVec3 ClothImpl<T>::getAngularDrag() const
 template <typename T>
 inline void ClothImpl<T>::setLinearInertia(const physx::PxVec3& inertia)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setLinearInertia", inertia);
 	physx::PxVec3 value = inertia;
 	if (value == mLinearInertia)
 		return;
@@ -432,6 +444,7 @@ inline physx::PxVec3 ClothImpl<T>::getLinearInertia() const
 template <typename T>
 inline void ClothImpl<T>::setAngularInertia(const physx::PxVec3& inertia)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setAngularInertia", inertia);
 	physx::PxVec3 value = inertia;
 	if (value == mAngularInertia)
 		return;
@@ -449,6 +462,7 @@ inline physx::PxVec3 ClothImpl<T>::getAngularInertia() const
 template <typename T>
 inline void ClothImpl<T>::setCentrifugalInertia(const physx::PxVec3& inertia)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setCentrifugalInertia", inertia);
 	physx::PxVec3 value = inertia;
 	if (value == mCentrifugalInertia)
 		return;
@@ -466,6 +480,7 @@ inline physx::PxVec3 ClothImpl<T>::getCentrifugalInertia() const
 template <typename T>
 inline void ClothImpl<T>::setSolverFrequency(float frequency)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSolverFrequency", frequency);
 	if (frequency == mSolverFrequency)
 		return;
 
@@ -484,6 +499,7 @@ inline float ClothImpl<T>::getSolverFrequency() const
 template <typename T>
 inline void ClothImpl<T>::setStiffnessFrequency(float frequency)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setStiffnessFrequency", frequency);
 	if (frequency == mStiffnessFrequency)
 		return;
 
@@ -500,6 +516,7 @@ inline float ClothImpl<T>::getStiffnessFrequency() const
 template <typename T>
 inline void ClothImpl<T>::setAcceleationFilterWidth(uint32_t n)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setAcceleationFilterWidth", n);
 	mIterDtAvg.resize(n);
 }
 
@@ -535,6 +552,7 @@ inline bool updateIndex(uint32_t& index, uint32_t first, int32_t delta)
 template <typename T>
 inline void ClothImpl<T>::setSpheres(Range<const physx::PxVec4> spheres, uint32_t first, uint32_t last)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSpheres", spheres, first, last);
 	uint32_t oldSize = uint32_t(getChildCloth()->mStartCollisionSpheres.size());
 	uint32_t newSize = uint32_t(spheres.size()) + oldSize - last + first;
 
@@ -621,6 +639,7 @@ inline void ClothImpl<T>::setSpheres(Range<const physx::PxVec4> spheres, uint32_
 template <typename T>
 inline void ClothImpl<T>::setSpheres(Range<const physx::PxVec4> startSpheres, Range<const physx::PxVec4> targetSpheres)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSpheres", startSpheres, targetSpheres);
 	NV_CLOTH_ASSERT(startSpheres.size() == targetSpheres.size());
 
 	//Clamp ranges to the first 32 spheres
@@ -660,6 +679,7 @@ inline uint32_t ClothImpl<T>::getNumSpheres() const
 template <typename T>
 inline void ClothImpl<T>::setCapsules(Range<const uint32_t> capsules, uint32_t first, uint32_t last)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setCapsules", capsules, first, last);
 	const IndexPair* srcIndices = reinterpret_cast<const IndexPair*>(capsules.begin());
 	const uint32_t srcIndicesSize = uint32_t(capsules.size() / 2);
 
@@ -710,6 +730,7 @@ inline uint32_t ClothImpl<T>::getNumCapsules() const
 template <typename T>
 inline void ClothImpl<T>::setPlanes(Range<const physx::PxVec4> planes, uint32_t first, uint32_t last)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setPlanes", planes, first, last);
 	uint32_t oldSize = uint32_t(getChildCloth()->mStartCollisionPlanes.size());
 	uint32_t newSize = uint32_t(planes.size()) + oldSize - last + first;
 
@@ -811,6 +832,7 @@ inline void ClothImpl<T>::setPlanes(Range<const physx::PxVec4> planes, uint32_t 
 template <typename T>
 inline void ClothImpl<T>::setPlanes(Range<const physx::PxVec4> startPlanes, Range<const physx::PxVec4> targetPlanes)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setPlanes", startPlanes, targetPlanes);
 	NV_CLOTH_ASSERT(startPlanes.size() == targetPlanes.size());
 
 	//Clamp ranges to the first 32 planes
@@ -849,6 +871,7 @@ inline uint32_t ClothImpl<T>::getNumPlanes() const
 template <typename T>
 inline void ClothImpl<T>::setConvexes(Range<const uint32_t> convexMasks, uint32_t first, uint32_t last)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setConvexes", convexMasks, first, last);
 	uint32_t oldSize = uint32_t(getChildCloth()->mConvexMasks.size());
 	uint32_t newSize = uint32_t(convexMasks.size()) + oldSize - last + first;
 
@@ -902,6 +925,7 @@ inline uint32_t ClothImpl<T>::getNumConvexes() const
 template <typename T>
 inline void ClothImpl<T>::setTriangles(Range<const physx::PxVec3> triangles, uint32_t first, uint32_t last)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setTriangles", triangles, first, last);
 	// convert from triangle to vertex count
 	first *= 3;
 	last *= 3;
@@ -1010,6 +1034,7 @@ template <typename T>
 inline void ClothImpl<T>::setTriangles(Range<const physx::PxVec3> startTriangles, Range<const physx::PxVec3> targetTriangles,
                                        uint32_t first)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setTriangles", startTriangles, targetTriangles, first);
 	NV_CLOTH_ASSERT(startTriangles.size() == targetTriangles.size());
 
 	// convert from triangle to vertex count
@@ -1067,6 +1092,7 @@ inline bool ClothImpl<T>::isContinuousCollisionEnabled() const
 template <typename T>
 inline void ClothImpl<T>::enableContinuousCollision(bool enable)
 {
+	capture::operation(static_cast<const Cloth*>(this), "enableContinuousCollision", enable);
 	if (enable == getChildCloth()->mEnableContinuousCollision)
 		return;
 
@@ -1084,6 +1110,7 @@ inline float ClothImpl<T>::getCollisionMassScale() const
 template <typename T>
 inline void ClothImpl<T>::setCollisionMassScale(float scale)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setCollisionMassScale", scale);
 	if (scale == getChildCloth()->mCollisionMassScale)
 		return;
 
@@ -1095,6 +1122,7 @@ inline void ClothImpl<T>::setCollisionMassScale(float scale)
 template <typename T>
 inline void ClothImpl<T>::setFriction(float friction)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setFriction", friction);
 	getChildCloth()->mFriction = friction;
 	getChildCloth()->notifyChanged();
 }
@@ -1114,6 +1142,7 @@ inline uint32_t ClothImpl<T>::getNumVirtualParticleWeights() const
 template <typename T>
 inline void ClothImpl<T>::setTetherConstraintScale(float scale)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setTetherConstraintScale", scale);
 	if (scale == getChildCloth()->mTetherConstraintScale)
 		return;
 
@@ -1131,6 +1160,7 @@ inline float ClothImpl<T>::getTetherConstraintScale() const
 template <typename T>
 inline void ClothImpl<T>::setTetherConstraintStiffness(float stiffness)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setTetherConstraintStiffness", stiffness);
 	float value = safeLog2(1 - stiffness);
 	if (value == getChildCloth()->mTetherConstraintLogStiffness)
 		return;
@@ -1149,6 +1179,7 @@ inline float ClothImpl<T>::getTetherConstraintStiffness() const
 template <typename T>
 inline Range<physx::PxVec4> ClothImpl<T>::getMotionConstraints()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getMotionConstraints");
 	wakeUp();
 	return getChildCloth()->push(getChildCloth()->mMotionConstraints);
 }
@@ -1156,6 +1187,7 @@ inline Range<physx::PxVec4> ClothImpl<T>::getMotionConstraints()
 template <typename T>
 inline void ClothImpl<T>::clearMotionConstraints()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearMotionConstraints");
 	getChildCloth()->clear(getChildCloth()->mMotionConstraints);
 	wakeUp();
 }
@@ -1169,6 +1201,7 @@ inline uint32_t ClothImpl<T>::getNumMotionConstraints() const
 template <typename T>
 inline void ClothImpl<T>::setMotionConstraintScaleBias(float scale, float bias)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setMotionConstraintScaleBias", scale, bias);
 	if (scale == getChildCloth()->mMotionConstraintScale && bias == getChildCloth()->mMotionConstraintBias)
 		return;
 
@@ -1193,6 +1226,7 @@ inline float ClothImpl<T>::getMotionConstraintBias() const
 template <typename T>
 inline void ClothImpl<T>::setMotionConstraintStiffness(float stiffness)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setMotionConstraintStiffness", stiffness);
 	float value = safeLog2(1 - stiffness);
 	if (value == getChildCloth()->mMotionConstraintLogStiffness)
 		return;
@@ -1211,6 +1245,7 @@ inline float ClothImpl<T>::getMotionConstraintStiffness() const
 template <typename T>
 inline Range<physx::PxVec4> ClothImpl<T>::getSeparationConstraints()
 {
+	capture::operation(static_cast<const Cloth*>(this), "getSeparationConstraints");
 	wakeUp();
 	return getChildCloth()->push(getChildCloth()->mSeparationConstraints);
 }
@@ -1218,6 +1253,7 @@ inline Range<physx::PxVec4> ClothImpl<T>::getSeparationConstraints()
 template <typename T>
 inline void ClothImpl<T>::clearSeparationConstraints()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearSeparationConstraints");
 	getChildCloth()->clear(getChildCloth()->mSeparationConstraints);
 	wakeUp();
 }
@@ -1225,6 +1261,7 @@ inline void ClothImpl<T>::clearSeparationConstraints()
 template <typename T>
 inline void ClothImpl<T>::clearInterpolation()
 {
+	capture::operation(static_cast<const Cloth*>(this), "clearInterpolation");
 	if (!getChildCloth()->mTargetCollisionSpheres.empty())
 	{
 		ContextLockType contextLock(getChildCloth()->mFactory);
@@ -1251,6 +1288,7 @@ inline uint32_t ClothImpl<T>::getNumParticleAccelerations() const
 template <typename T>
 inline void ClothImpl<T>::setWindVelocity(physx::PxVec3 wind)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setWindVelocity", wind);
 	if (wind == mWind)
 		return;
 
@@ -1268,6 +1306,7 @@ inline physx::PxVec3 ClothImpl<T>::getWindVelocity() const
 template <typename T>
 inline void ClothImpl<T>::setDragCoefficient(float coefficient)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setDragCoefficient", coefficient);
 	NV_CLOTH_ASSERT(coefficient <= 1.f);
 
 	float value = safeLog2(1.f - coefficient);
@@ -1288,6 +1327,7 @@ inline float ClothImpl<T>::getDragCoefficient() const
 template <typename T>
 inline void ClothImpl<T>::setLiftCoefficient(float coefficient)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setLiftCoefficient", coefficient);
 	NV_CLOTH_ASSERT(coefficient <= 1.f);
 
 	float value = safeLog2(1.f - coefficient);
@@ -1308,6 +1348,7 @@ inline float ClothImpl<T>::getLiftCoefficient() const
 template <typename T>
 inline void ClothImpl<T>::setFluidDensity(float fluidDensity)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setFluidDensity", fluidDensity);
 	NV_CLOTH_ASSERT(fluidDensity > 0.f);
 	if (fluidDensity == mFluidDensity)
 		return;
@@ -1334,6 +1375,7 @@ inline uint32_t ClothImpl<T>::getNumSelfCollisionIndices() const
 template <typename T>
 inline void ClothImpl<T>::setRestPositions(Range<const physx::PxVec4> restPositions)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setRestPositions", restPositions);
 	NV_CLOTH_ASSERT(restPositions.empty() || restPositions.size() == getNumParticles());
 	ContextLockType contextLock(getChildCloth()->mFactory);
 	getChildCloth()->mRestPositions.assign(restPositions.begin(), restPositions.end());
@@ -1349,6 +1391,7 @@ inline uint32_t ClothImpl<T>::getNumRestPositions() const
 template <typename T>
 inline void ClothImpl<T>::setSelfCollisionDistance(float distance)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSelfCollisionDistance", distance);
 	if (distance == getChildCloth()->mSelfCollisionDistance)
 		return;
 
@@ -1366,6 +1409,7 @@ inline float ClothImpl<T>::getSelfCollisionDistance() const
 template <typename T>
 inline void ClothImpl<T>::setSelfCollisionStiffness(float stiffness)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSelfCollisionStiffness", stiffness);
 	NV_CLOTH_ASSERT(stiffness <= 1.0f);
 	float value = safeLog2(1 - stiffness);
 	if (value == getChildCloth()->mSelfCollisionLogStiffness)
@@ -1397,6 +1441,7 @@ inline const physx::PxVec3& ClothImpl<T>::getBoundingBoxScale() const
 template <typename T>
 inline void ClothImpl<T>::setSleepThreshold(float threshold)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSleepThreshold", threshold);
 	if (threshold == mSleepThreshold)
 		return;
 
@@ -1414,6 +1459,7 @@ inline float ClothImpl<T>::getSleepThreshold() const
 template <typename T>
 inline void ClothImpl<T>::setSleepTestInterval(uint32_t interval)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSleepTestInterval", interval);
 	if (interval == mSleepTestInterval)
 		return;
 
@@ -1431,6 +1477,7 @@ inline uint32_t ClothImpl<T>::getSleepTestInterval() const
 template <typename T>
 inline void ClothImpl<T>::setSleepAfterCount(uint32_t afterCount)
 {
+	capture::operation(static_cast<const Cloth*>(this), "setSleepAfterCount", afterCount);
 	if (afterCount == mSleepAfterCount)
 		return;
 
@@ -1460,6 +1507,7 @@ inline bool ClothImpl<T>::isAsleep() const
 template <typename T>
 inline void ClothImpl<T>::putToSleep()
 {
+	capture::operation(static_cast<const Cloth*>(this), "putToSleep");
 	mSleepPassCounter = mSleepAfterCount;
 }
 

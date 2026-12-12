@@ -786,8 +786,8 @@ MeshGeneratorRenderMesh::MeshGeneratorRenderMesh(const Mesh mesh)
 
 	initialize(vertices, (uint32_t)vertexCount, sizeof(RenderVertex), layout, indices, indexCount, 0);
 
-	delete vertices;
-	delete indices;
+	delete[] vertices;
+	delete[] indices;
 }
 MeshGeneratorRenderMesh::~MeshGeneratorRenderMesh()
 {
@@ -807,8 +807,8 @@ MeshGeneratorRenderMeshSmooth::MeshGeneratorRenderMeshSmooth(const Mesh mesh)
 
 	initialize(vertices, (uint32_t)vertexCount, sizeof(RenderVertex), layout, indices, indexCount, 0);
 
-	delete vertices;
-	delete indices;
+	delete[] vertices;
+	delete[] indices;
 }
 
 MeshGeneratorRenderMeshSmooth::MeshGeneratorRenderMeshSmooth(const ::SimpleMesh mesh, int flags)

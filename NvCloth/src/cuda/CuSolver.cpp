@@ -28,6 +28,7 @@
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
 #include "CuSolver.h"
+#include "../SceneCaptureInternal.h"
 #include "CuCloth.h"
 #include "../ClothImpl.h"
 #include "CuFabric.h"
@@ -281,6 +282,8 @@ cloth::CuSolver::CuSolver(CuFactory& factory)
 
 cloth::CuSolver::~CuSolver()
 {
+	if (capture::captureActive())
+		capture::captureSolverDestroyed(*this);
 	NV_CLOTH_ASSERT(mCloths.empty());
 
 	CuContextLock::acquire();
@@ -350,6 +353,8 @@ void cloth::CuSolver::addCloth(Cloth* cloth)
 {
 	addClothAppend(cloth);
 	addClothUpdateData();
+	if (capture::captureActive())
+		capture::captureMembers(*this, true, &cloth, 1);
 }
 
 void cloth::CuSolver::addCloths(Range<Cloth*> cloths)
@@ -359,6 +364,8 @@ void cloth::CuSolver::addCloths(Range<Cloth*> cloths)
 		addClothAppend(*(cloths.begin() + i));
 	}
 	addClothUpdateData();
+	if (capture::captureActive())
+		capture::captureMembers(*this, true, cloths.begin(), cloths.size());
 }
 
 void cloth::CuSolver::removeCloth(Cloth* cloth)
@@ -377,6 +384,8 @@ void cloth::CuSolver::removeCloth(Cloth* cloth)
 	mClothDataHostCopy.remove(index);
 	mClothData.resize(mCloths.size());
 	mClothDataDirty = true;
+	if (capture::captureActive())
+		capture::captureMembers(*this, false, &cloth, 1);
 }
 
 int cloth::CuSolver::getNumCloths() const
@@ -395,6 +404,8 @@ bool cloth::CuSolver::beginSimulation(float dt)
 {
 	if (mCloths.empty())
 		return false;
+	if (capture::captureActive())
+		capture::captureBegin(*this, dt, mInterCollisionFilter != nullptr);
 	mFrameDt = dt;
 	beginFrame();
 	return true;
@@ -412,6 +423,8 @@ void cloth::CuSolver::endSimulation()
 {
 	NV_CLOTH_ASSERT(!mCloths.empty());
 	CuSolver::endFrame();
+	if (capture::captureActive())
+		capture::captureEnd(*this);
 }
 
 int cloth::CuSolver::getSimulationChunkCount() const
@@ -435,7 +448,18 @@ void cloth::CuSolver::beginFrame()
 	ClothVector::Iterator cIt, cEnd = mCloths.end();
 	CuHostVector<CuClothData>::Type::Iterator dIt = mClothDataHostCopy.begin();
 	for (cIt = mCloths.begin(); cIt != cEnd; ++cIt, ++dIt)
+	{
 		mClothDataDirty |= (*cIt)->updateClothData(*dIt);
+		if (capture::captureActive())
+		{
+			const float scale = capture::captureTetherScale(*this, **cIt, dIt->mTetherConstraintScale);
+			if (memcmp(&scale, &dIt->mTetherConstraintScale, sizeof(scale)) != 0)
+			{
+				dIt->mTetherConstraintScale = scale;
+				mClothDataDirty = true;
+			}
+		}
+	}
 
 	if (mClothDataDirty)
 	{
@@ -680,7 +704,7 @@ void cloth::CuSolver::interCollision()
 
 		mInterCollisionInstances.pushBack(SwInterCollisionData(
 		    particles, particles + cloth.mNumParticles, numIndices, indices, cloth.mTargetMotion,
-		    cloth.mParticleBoundsCenter, cloth.mParticleBoundsHalfExtent, elasticity, cloth.mUserData));
+		    cloth.mParticleBoundsCenter, cloth.mParticleBoundsHalfExtent, elasticity, cloth.mUserData, &cloth));
 
 		cloth.mDeviceParticlesDirty = true;
 	}
@@ -702,5 +726,6 @@ void cloth::CuSolver::interCollision()
 
 	// run inter-collision
 	SwInterCollision(mInterCollisionInstances.begin(), mInterCollisionInstances.size(), mInterCollisionDistance,
-	                 mInterCollisionStiffness, mInterCollisionIterations, mInterCollisionFilter, allocator)();
+	                 mInterCollisionStiffness, mInterCollisionIterations, mInterCollisionFilter, allocator,
+	                 capture::captureActive() ? this : nullptr)();
 }

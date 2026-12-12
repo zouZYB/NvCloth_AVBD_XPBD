@@ -27,6 +27,7 @@
 // Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
 // Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
 
+#include "../SceneCaptureInternal.h"
 #include "DxFabric.h"
 #include "DxContextLock.h"
 #include "DxFactory.h"
@@ -106,9 +107,9 @@ cloth::DxFabric::DxFabric(DxFactory& factory, uint32_t numParticles, Range<const
 
 	// tethers
 	NV_CLOTH_ASSERT(anchors.size() == tetherLengths.size());
-	mTetherLengthScale =
-	    tetherLengths.empty() ? 1.0f : *ps::maxElement(tetherLengths.begin(), tetherLengths.end()) / USHRT_MAX;
-	float inverseScale = 1 / (mTetherLengthScale + FLT_EPSILON);
+	const float maxLength = tetherLengths.empty() ? 0.0f : *ps::maxElement(tetherLengths.begin(), tetherLengths.end());
+	mTetherLengthScale = tetherLengths.empty() ? 1.0f : maxLength / USHRT_MAX;
+	const double inverseScale = maxLength > 0.0f ? double(USHRT_MAX) / maxLength : 0.0;
 	Vector<DxTether>::Type tethers;
 	tethers.reserve(anchors.size());
 	for (; !anchors.empty(); anchors.popFront(), tetherLengths.popFront())
@@ -120,17 +121,19 @@ cloth::DxFabric::DxFabric(DxFactory& factory, uint32_t numParticles, Range<const
 	// triangles
 	Vector<uint32_t>::Type hostTriangles;
 	mNumTriangles = triangles.size();
-	//make sure there is an even number of elements allocated
-	hostTriangles.resizeUninitialized(triangles.size()>>1);
-	Vector<uint32_t>::Type::Iterator tIt = hostTriangles.begin();
-
-	for (; !triangles.empty(); triangles.popFront())
+	// The shader reads two 16-bit vertex indices per word, including a
+	// partially filled final word when the fabric has an odd triangle count.
+	hostTriangles.resizeUninitialized((triangles.size() + 1) / 2);
+	for (uint32_t i = 0; i < hostTriangles.size(); ++i)
 	{
 		uint32_t packed = triangles.front();
 		triangles.popFront();
-		if(!triangles.empty())
-			packed |= triangles.front()<<16;
-		*tIt++ = packed;
+		if (!triangles.empty())
+		{
+			packed |= triangles.front() << 16;
+			triangles.popFront();
+		}
+		hostTriangles[i] = packed;
 	}
 
 	mTriangles.assign(hostTriangles.begin(), hostTriangles.end());
@@ -198,6 +201,7 @@ uint32_t cloth::DxFabric::getNumTriangles() const
 
 void cloth::DxFabric::scaleRestvalues(float scale)
 {
+	capture::operation(static_cast<const Fabric*>(this), "scaleRestvalues", scale);
 	DxContextLock contextLock(mFactory);
 
 	Vector<DxConstraint>::Type constraints(uint32_t(mConstraints.size()));
@@ -213,6 +217,7 @@ void cloth::DxFabric::scaleRestvalues(float scale)
 
 void cloth::DxFabric::scaleTetherLengths(float scale)
 {
+	capture::operation(static_cast<const Fabric*>(this), "scaleTetherLengths", scale);
 	// cloth instances won't pick this up until DxClothData is dirty!
 	mTetherLengthScale *= scale;
 }

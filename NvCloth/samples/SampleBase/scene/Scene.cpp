@@ -13,12 +13,19 @@
 #include <NvCloth/Solver.h>
 #include <NvCloth/Fabric.h>
 #include "Renderer.h"
+#if !defined(NV_CLOTH_SAMPLE_HEADLESS)
 #include "imgui.h"
 #include <sstream>
 #include "utils/DebugLineRenderBuffer.h"
 #include <foundation/PxVec2.h>
+#endif
 
-std::vector<SceneFactory> Scene::sSceneFactories;
+// The scenes register from different translation units during static initialization.
+std::vector<SceneFactory>& Scene::sceneFactories()
+{
+	static std::vector<SceneFactory> factories;
+	return factories;
+}
 unsigned int Scene::mDebugVisualizationFlags = 0;
 bool Scene::mDebugVisualizationUpdateRequested = true;
 Scene::SceneDebugRenderParams Scene::sSceneDebugRenderParams;
@@ -28,6 +35,11 @@ Scene::~Scene()
 
 }
 
+#if defined(NV_CLOTH_SAMPLE_HEADLESS)
+bool Scene::HandleEvent(UINT, WPARAM, LPARAM) { return false; }
+void Scene::drawUI() {}
+void Scene::drawDebugVisualization() {}
+#else
 void Scene::UpdateParticleDragging(float dt)
 {
 	physx::PxVec2 screenResolution(
@@ -490,6 +502,7 @@ bool Scene::debugVisualizationUpdateRequested() const
 {
 	return mDebugVisualizationUpdateRequested;
 }
+#endif
 
 namespace
 {
@@ -631,9 +644,11 @@ void Scene::doSimulationStep(float dt)
 		return;
 	startSimulationStep(dt);
 	waitForSimulationStep();
+#if !defined(NV_CLOTH_SAMPLE_HEADLESS)
 	updateSimulationGraphics();
 
 	UpdateParticleDragging(dt);
+#endif
 }
 
 void Scene::startSimulationStep(float dt)
@@ -651,6 +666,7 @@ void Scene::waitForSimulationStep()
 	}
 }
 
+#if !defined(NV_CLOTH_SAMPLE_HEADLESS)
 void Scene::updateSimulationGraphics()
 {
 	for each (auto actor in mClothList)
@@ -998,3 +1014,4 @@ void Scene::DebugRenderBoundingBox()
 		dbl->addLine(transform,c - dy + dz - dx,c + dy - dz + dx, 0x007777);
 	}
 }
+#endif

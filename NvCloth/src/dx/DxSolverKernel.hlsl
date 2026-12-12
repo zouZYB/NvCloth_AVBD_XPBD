@@ -171,24 +171,20 @@ void integrateParticles(IParticles curParticles, IParticles prevParticles, uint3
 
 void accelerateParticles(IParticles curParticles, uint32_t threadIdx)
 {
-	// might be better to move this into integrate particles
 	uint32_t accelerationsOffset = gFrameData.mParticleAccelerationsOffset;
-
-	GroupMemoryBarrierWithGroupSync(); // looping with 4 instead of 1 thread per particle
-
-	float sqrIterDt = ~threadIdx & 0x3 ? gFrameData.mIterDt * gFrameData.mIterDt : 0.0f;
-	for (uint32_t i = threadIdx; i < gClothData.mNumParticles * 4; i += blockDim)
+	if (accelerationsOffset != -1)
 	{
-		float4 acceleration = bParticleAccelerations[accelerationsOffset + i];
-
-		float4 curPos = curParticles.get(i / 4);
-		if (curPos.w > 0.0f)
+		float sqrIterDt = gFrameData.mIterDt * gFrameData.mIterDt;
+		for (uint32_t i = threadIdx; i < gClothData.mNumParticles; i += blockDim)
 		{
-			curPos += acceleration * sqrIterDt;
-			curParticles.set(i / 4, curPos);
+			float4 curPos = curParticles.get(i);
+			if (curPos.w > 0.0f)
+			{
+				curPos.xyz += bParticleAccelerations[accelerationsOffset + i].xyz * sqrIterDt;
+				curParticles.set(i, curPos);
+			}
 		}
 	}
-
 	GroupMemoryBarrierWithGroupSync();
 }
 
@@ -263,10 +259,16 @@ void applyWind(IParticles curParticles, IParticles prevParticles, uint32_t threa
 
 		float3 normal = cross(c2.xyz - c0.xyz, c1.xyz - c0.xyz);
 
-		const float doubleArea = sqrt(dot(normal, normal));
+		const float areaSquared = dot(normal, normal);
+		const float invSqrScale = dot(delta, delta);
+		// A collapsed triangle has no aerodynamic surface. Skip it before
+		// normalizing its normal, and avoid normalizing a negligible relative velocity.
+		if (!(areaSquared > 0.0f && areaSquared <= FLT_MAX &&
+		      invSqrScale >= FLT_EPSILON && invSqrScale <= FLT_MAX))
+			continue;
+		const float doubleArea = sqrt(areaSquared);
 		normal = normal / doubleArea;
 
-		float invSqrScale = dot(delta, delta);
 		float scale = rsqrt(invSqrScale);
 		float deltaLength = sqrt(invSqrScale);
 
@@ -278,7 +280,7 @@ void applyWind(IParticles curParticles, IParticles prevParticles, uint32_t threa
 		float3 lift = liftCoefficient * cosTheta * sinTheta * liftDir * deltaLength / itrDt;
 		float3 drag = dragCoefficient * abs(cosTheta) * delta * deltaLength / itrDt;
 
-		float3 impulse = invSqrScale < 1.192092896e-07F ? float3(0.0f, 0.0f, 0.0f) : (lift + drag) * fluidDensity * doubleArea;
+		float3 impulse = (lift + drag) * fluidDensity * doubleArea;
 
 		curParticles.atomicAdd(i0, -impulse * c0.w);
 		curParticles.atomicAdd(i1, -impulse * c1.w);
@@ -868,7 +870,7 @@ void collideCapsules(IParticles curParticles, IParticles prevParticles, uint32_t
 
 static const float gSkeletonWidth = (1.f - 0.2f) * (1.f - 0.2f) - 1.f;
 
-uint32_t collideCapsules(float3 curPosAbsolute, float3 prevPosAbsolute, float alpha, float prevAlpha, out float3 outDelta, out float3 outVelocity)
+uint32_t collideCapsules(inout float3 curPosAbsolute, float3 prevPosAbsolute, float alpha, float prevAlpha, out float3 outDelta, out float3 outVelocity)
 {
 	outDelta = float3(0.0f, 0.0f, 0.0f);
 	outVelocity = float3(0.0f, 0.0f, 0.0f);
@@ -1033,8 +1035,7 @@ uint32_t collideCapsules(float3 curPosAbsolute, float3 prevPosAbsolute, float al
 				curRadius = max(curDot * curConeSlope + curConeRadius, 0.0f);
 				curSqrDistance = dot(curPos, curPos) - curDot * curDot;
 
-				//curPos is relative to coneCenter so we don't need to do this:
-				//curPos = coneCenter + curPos;
+				curPosAbsolute = curConeCenter + curPos;
 			}
 		}
 		
