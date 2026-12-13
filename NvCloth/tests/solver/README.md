@@ -1,5 +1,7 @@
 # NvCloth 求解器回归测试
 
+每项测试的场景、判据及 CTest 标签见 [CPU 回归用例清单](TEST_CASES.md)。
+
 这是一个独立的 CMake / CTest 工程。它直接编译仓库中的 NvCloth，通过公开的 Factory、Cloth、Solver 和 cooker API 驱动仿真。测试自行生成粒子、约束和网格，可以在无窗口环境下运行。
 
 ## 构建与运行
